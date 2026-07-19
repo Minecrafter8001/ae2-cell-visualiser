@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AE2 Cell Visualizer</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #1e1e1e;
+    color: white;
+    padding: 30px;
+}
+
+h1 {
+    text-align: center;
+}
+
+.cells {
+    display: flex;
+    gap: 25px;
+    justify-content: center;
+    max-width: 725px;
+    margin: 0 auto;
+}
+
+.cell {
+    background: #2b2b2b;
+    padding: 20px;
+    border-radius: 12px;
+    width: 350px;
+}
+
+.bar {
+    height: 35px;
+    display: flex;
+    background: #111;
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 15px 0;
+}
+
+.types {
+    background: #c56cff;
+    text-align: center;
+    line-height: 35px;
+    font-size: 12px;
+}
+
+.items {
+    background: #4fc3f7;
+    text-align: center;
+    line-height: 35px;
+    font-size: 12px;
+}
+
+input {
+    width: 100%;
+}
+
+select {
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+button {
+    margin-top: 10px;
+    padding: 10px;
+}
+
+.network {
+    margin-top: 25px;
+    background: #2b2b2b;
+    padding: 20px;
+    border-radius: 12px;
+    max-width: 725px;
+    margin-left: auto;
+    margin-right: auto;
+}
+</style>
+</head>
+
+<body>
+
+<h1>AE2 Storage Cell Visualizer</h1>
+
+<div class="cells">
+
+<div class="cell">
+<h2>Cell A</h2>
+
+Size:
+<select id="sizeA">
+<option value="1024" selected>1k (1024 bytes)</option>
+<option value="2048">2k (2048 bytes)</option>
+<option value="4096">4k (4096 bytes)</option>
+<option value="8192">8k (8192 bytes)</option>
+<option value="16384">16k (16384 bytes)</option>
+<option value="32768">32k (32768 bytes)</option>
+<option value="65536">64k (65536 bytes)</option>
+<option value="131072">128k (131072 bytes)</option>
+<option value="262144">256k (262144 bytes)</option>
+<option value="524288">512k (524288 bytes)</option>
+<option value="1048576">1m (1048576 bytes)</option>
+<option value="2097152">2m (2097152 bytes)</option>
+<option value="4194304">4m (4194304 bytes)</option>
+<option value="8388608">8m (8388608 bytes)</option>
+<option value="16777216">16m (16777216 bytes)</option>
+<option value="33554432">32m (33554432 bytes)</option>
+<option value="67108864">64m (67108864 bytes)</option>
+<option value="134217728">128m (134217728 bytes)</option>
+<option value="268435456">256m (268435456 bytes)</option>
+</select>
+
+Types:
+<input id="typesA" type="range" min="0" max="63" value="63">
+
+Items:
+<input id="itemsA" type="range" min="0" max="8192" value="2400">
+
+<div class="bar">
+<div id="typeA" class="types"></div>
+<div id="itemA" class="items"></div>
+</div>
+
+<p id="textA"></p>
+
+</div>
+
+
+<div class="cell">
+<h2>Cell B</h2>
+
+Size:
+<select id="sizeB">
+<option value="1024"selected>1k (1024 bytes)</option>
+<option value="2048">2k (2048 bytes)</option>
+<option value="4096">4k (4096 bytes)</option>
+<option value="8192">8k (8192 bytes)</option>
+<option value="16384">16k (16384 bytes)</option>
+<option value="32768">32k (32768 bytes)</option>
+<option value="65536" >64k (65536 bytes)</option>
+<option value="131072">128k (131072 bytes)</option>
+<option value="262144">256k (262144 bytes)</option>
+<option value="524288">512k (524288 bytes)</option>
+<option value="1048576">1m (1048576 bytes)</option>
+<option value="2097152">2m (2097152 bytes)</option>
+<option value="4194304">4m (4194304 bytes)</option>
+<option value="8388608">8m (8388608 bytes)</option>
+<option value="16777216">16m (16777216 bytes)</option>
+<option value="33554432">32m (33554432 bytes)</option>
+<option value="67108864">64m (67108864 bytes)</option>
+<option value="134217728">128m (134217728 bytes)</option>
+<option value="268435456">256m (268435456 bytes)</option>
+</select>
+
+Types:
+<input id="typesB" type="range" min="0" max="63" value="0">
+
+Items:
+<input id="itemsB" type="range" min="0" max="524288" value="0">
+
+<div class="bar">
+<div id="typeB" class="types"></div>
+<div id="itemB" class="items"></div>
+</div>
+
+<p id="textB"></p>
+
+</div>
+
+</div>
+
+
+<div class="network">
+<h2>Network Deposit</h2>
+
+<button onclick="networkNewType()">Deposit New Item Type (Network)</button>
+<button onclick="networkExistingType()">Deposit Existing Item Type (Network)</button>
+
+<p id="networkResult"></p>
+</div>
+
+
+<script>
+
+const A = {
+    capacity: 1024,
+    types: 63,
+    items: 2400
+};
+
+const B = {
+    capacity: 65536,
+    types: 0,
+    items: 0
+};
+
+
+function typeBytesPerType(cell) {
+    return cell.capacity / 128;
+}
+
+
+function remainingItemBits(cell) {
+    let typeBytes = cell.types * typeBytesPerType(cell);
+    return Math.max((cell.capacity - typeBytes) * 8, 0);
+}
+
+
+function applyCellSize(cell, sizeSelect, itemsSlider) {
+    cell.capacity = Number(sizeSelect.value);
+    itemsSlider.max = cell.capacity * 8;
+}
+
+
+function render() {
+
+    applyCellSize(A, sizeA, itemsA);
+    applyCellSize(B, sizeB, itemsB);
+
+    A.types = Number(typesA.value);
+    A.items = Number(itemsA.value);
+
+    B.types = Number(typesB.value);
+    B.items = Number(itemsB.value);
+
+
+    let typeBytesA = A.types * typeBytesPerType(A);
+    let typeBytesB = B.types * typeBytesPerType(B);
+
+    // Items are tracked in bits and converted to bytes for capacity usage.
+    let remainingA = Math.max(A.capacity - typeBytesA, 0);
+    let remainingB = Math.max(B.capacity - typeBytesB, 0);
+
+    let maxItemBitsA = remainingA * 8;
+    let maxItemBitsB = remainingB * 8;
+
+    let itemBitsA = Math.min(A.items, maxItemBitsA);
+    let itemBitsB = Math.min(B.items, maxItemBitsB);
+
+    A.items = itemBitsA;
+    B.items = itemBitsB;
+    itemsA.value = itemBitsA;
+    itemsB.value = itemBitsB;
+
+    let itemBytesA = itemBitsA / 8;
+    let itemBytesB = itemBitsB / 8;
+
+    let usedA = typeBytesA + itemBytesA;
+    let usedB = typeBytesB + itemBytesB;
+
+
+    typeA.style.width = Math.min(typeBytesA / A.capacity * 100, 100) + "%";
+    itemA.style.width = Math.min(itemBytesA / A.capacity * 100, 100) + "%";
+
+    typeB.style.width = Math.min(typeBytesB / B.capacity * 100, 100) + "%";
+    itemB.style.width = Math.min(itemBytesB / B.capacity * 100, 100) + "%";
+
+
+    typeA.innerHTML = "Types";
+    itemA.innerHTML = "Items";
+
+    typeB.innerHTML = "Types";
+    itemB.innerHTML = "Items";
+
+
+    textA.innerHTML =
+    "Types: " + A.types + "/63<br>" +
+    "Items: " + A.items + " bits<br>" +
+    "Type cost per slot: " + typeBytesPerType(A) + " bytes<br>" +
+    "Bytes used: " + usedA + "/" + A.capacity;
+
+    textB.innerHTML =
+    "Types: " + B.types + "/63<br>" +
+    "Items: " + B.items + " bits<br>" +
+    "Type cost per slot: " + typeBytesPerType(B) + " bytes<br>" +
+    "Bytes used: " + usedB + "/" + B.capacity;
+}
+
+
+function tryDepositNewType(cell, cellName) {
+    let nextTypeBytes = (cell.types + 1) * typeBytesPerType(cell);
+
+    if(cell.types >= 63) {
+        return cellName + " has no type slots left.";
+    }
+    if(nextTypeBytes > cell.capacity) {
+        return cellName + " does not have enough capacity for another type entry.";
+    }
+
+    cell.types += 1;
+    cell.items += 1;
+    return "Added a new item type to " + cellName + ".";
+}
+
+
+function tryDepositExistingType(cell, cellName) {
+    if(cell.items < remainingItemBits(cell)) {
+        cell.items += 1;
+        return "Added one bit of an existing item type to " + cellName + ".";
+    }
+
+    return cellName + " has no remaining item storage.";
+}
+
+
+function networkNewType() {
+    let messageA = tryDepositNewType(A, "Cell A");
+
+    if(messageA.indexOf("Added") === 0) {
+        networkResult.innerHTML = messageA;
+        sync();
+        return;
+    }
+
+    let messageB = tryDepositNewType(B, "Cell B");
+
+    if(messageB.indexOf("Added") === 0) {
+        networkResult.innerHTML = "Cell A could not accept it. " + messageB;
+    }
+    else {
+        networkResult.innerHTML = "Cell A and Cell B both rejected the new type.";
+    }
+
+    sync();
+}
+
+
+function networkExistingType() {
+    let messageA = tryDepositExistingType(A, "Cell A");
+
+    if(messageA.indexOf("Added") === 0) {
+        networkResult.innerHTML = messageA;
+        sync();
+        return;
+    }
+
+    let messageB = tryDepositExistingType(B, "Cell B");
+
+    if(messageB.indexOf("Added") === 0) {
+        networkResult.innerHTML = "Cell A is full for item bits. " + messageB;
+    }
+    else {
+        networkResult.innerHTML = "Cell A and Cell B both have no remaining item storage.";
+    }
+
+    sync();
+}
+
+
+function sync() {
+    typesA.value = A.types;
+    itemsA.value = A.items;
+
+    typesB.value = B.types;
+    itemsB.value = B.items;
+
+    render();
+}
+
+
+typesA.oninput = render;
+itemsA.oninput = render;
+typesB.oninput = render;
+itemsB.oninput = render;
+sizeA.onchange = render;
+sizeB.onchange = render;
+
+render();
+
+</script>
+
+</body>
+</html>
